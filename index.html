@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bình chọn nhân sự xuất sắc nhất Team HNI</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      position: relative;
+    }
+
+    .admin-btn {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--card);
+    }
+
+    .admin-btn:hover {
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: #fecaca;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 13px;
+      margin-top: 8px;
+      text-align: center;
+      display: none;
+    }
+
+    .success-box {
+      text-align: center;
+      padding: 16px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      color: var(--success);
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .vote-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .vote-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .vote-item:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .vote-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .vote-item span {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 20px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    td:last-child, th:last-child {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .meta-info {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    /* Modal Admin Password */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 360px;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .modal-actions .btn {
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <button class="admin-btn" id="openAdminBtn">Admin</button>
+
+  <!-- Màn hình 1: Đăng nhập -->
+  <div class="container" id="loginView">
+    <h1>Bình chọn nhân sự xuất sắc nhất Team HNI</h1>
+    <p class="subtitle">Vui lòng nhập họ tên và email để bắt đầu bình chọn</p>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="userName">Họ và tên</label>
+        <input type="text" id="userName" placeholder="Nhập họ tên của bạn" required />
+      </div>
+      <div class="form-group">
+        <label for="userEmail">Email</label>
+        <input type="email" id="userEmail" placeholder="example@company.com" required />
+      </div>
+      <button type="submit" class="btn">Tiếp tục</button>
+      <p class="error-msg" id="loginError"></p>
+    </form>
+  </div>
+
+  <!-- Màn hình 2: Bảng bình chọn -->
+  <div class="container hidden" id="voteView">
+    <h1>Bình chọn nhân sự xuất sắc nhất Team HNI</h1>
+    <p class="subtitle" id="welcomeText"></p>
+
+    <div id="alreadyVotedNotice" class="success-box hidden">
+      Bạn đã hoàn thành bình chọn bằng email này rồi. Mỗi email chỉ được bình chọn 1 lần.
+    </div>
+
+    <div class="vote-list" id="voteList"></div>
+
+    <button class="btn" id="doneBtn">DONE</button>
+    <button class="btn btn-secondary" id="backToLoginBtn">Quay lại màn hình đăng nhập</button>
+    <p class="error-msg" id="voteError"></p>
+  </div>
+
+  <!-- Màn hình 3: Cảm ơn -->
+  <div class="container hidden" id="thankYouView">
+    <h1>Cảm ơn bạn đã bình chọn!</h1>
+    <div class="success-box" style="margin-top: 16px;">
+      Kết quả của bạn đã được ghi nhận thành công cho Team HNI.
+    </div>
+    <button class="btn btn-secondary" id="returnHomeBtn">Quay lại trang chủ</button>
+  </div>
+
+  <!-- Màn hình 4: Admin -->
+  <div class="container hidden" id="adminView">
+    <h1>Kết quả bình chọn (Admin)</h1>
+    <p class="meta-info" id="adminStats"></p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Họ và tên</th>
+          <th>Số lượt bình chọn</th>
+        </tr>
+      </thead>
+      <tbody id="adminTableBody"></tbody>
+    </table>
+
+    <button class="btn btn-secondary" id="exitAdminBtn">Thoát Admin</button>
+    <button class="btn btn-danger" id="resetDataBtn">Xóa toàn bộ dữ liệu bình chọn</button>
+  </div>
+
+  <!-- Modal nhập mật khẩu Admin -->
+  <div class="modal-overlay hidden" id="adminModal">
+    <div class="modal">
+      <h2>Đăng nhập Admin</h2>
+      <div class="form-group">
+        <label for="adminPassword">Mật khẩu Leader</label>
+        <input type="password" id="adminPassword" placeholder="Nhập mật khẩu" />
+      </div>
+      <p class="error-msg" id="adminError">Mật khẩu không chính xác!</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelAdminBtn">Hủy</button>
+        <button class="btn" id="confirmAdminBtn">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EMPLOYEES = [
+      "Lê Huyền Trang",
+      "Nguyễn Trường Sinh",
+      "Bùi Quang Linh",
+      "Phạm Mai Anh",
+      "Vũ Ngọc Tú",
+      "Nguyễn Ngọc Thắng",
+      "Lê Ngọc Anh",
+      "Nguyễn Thị Thu Hòa",
+      "Cao Thu Hương",
+      "Nguyễn Huyền Diệp",
+      "Phạm Trung Hiếu",
+      "Phạm Văn Mạnh",
+      "Nguyễn Thùy Dương",
+      "Dương Đức Huy",
+      "Diên Thùy Linh",
+      "Đặng Huy Hoàng"
+    ];
+
+    const ADMIN_PASSWORD = "02112020";
+    const STORAGE_KEY = "hni_best_employee_votes_v1";
+
+    let currentUser = null;
+
+    // Helpers
+    function getData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          return JSON.parse(raw);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      const counts = {};
+      EMPLOYEES.forEach(name => { counts[name] = 0; });
+      return { counts, votedEmails: [] };
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function showView(viewId) {
+      ["loginView", "voteView", "thankYouView", "adminView"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(viewId).classList.remove("hidden");
+    }
+
+    // Render voting list
+    function renderVoteList(disabled = false) {
+      const listEl = document.getElementById("voteList");
+      listEl.innerHTML = "";
+      EMPLOYEES.forEach((name, index) => {
+        const label = document.createElement("label");
+        label.className = "vote-item";
+        label.innerHTML = `
+          <span>${index + 1}. ${name}</span>
+          <input type="checkbox" value="${name}" ${disabled ? "disabled" : ""} />
+        `;
+        listEl.appendChild(label);
+      });
+    }
+
+    // Login handler
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("userName").value.trim();
+      const email = document.getElementById("userEmail").value.trim().toLowerCase();
+      const errorEl = document.getElementById("loginError");
+
+      if (!name || !email) {
+        errorEl.textContent = "Vui lòng nhập đầy đủ họ tên và email.";
+        errorEl.style.display = "block";
+        return;
+      }
+
+      errorEl.style.display = "none";
+      currentUser = { name, email };
+
+      const data = getData();
+      const hasVoted = data.votedEmails.includes(email);
+
+      document.getElementById("welcomeText").textContent =
+        `Xin chào ${name} (${email}). Bạn có thể chọn nhiều nhân sự.`;
+
+      const notice = document.getElementById("alreadyVotedNotice");
+      const doneBtn = document.getElementById("doneBtn");
+      document.getElementById("voteError").style.display = "none";
+
+      if (hasVoted) {
+        notice.classList.remove("hidden");
+        doneBtn.classList.add("hidden");
+        renderVoteList(true);
+      } else {
+        notice.classList.add("hidden");
+        doneBtn.classList.remove("hidden");
+        renderVoteList(false);
+      }
+
+      showView("voteView");
+    });
+
+    // Submit vote
+    document.getElementById("doneBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+
+      const data = getData();
+      const voteError = document.getElementById("voteError");
+
+      if (data.votedEmails.includes(currentUser.email)) {
+        voteError.textContent = "Email này đã bình chọn rồi.";
+        voteError.style.display = "block";
+        return;
+      }
+
+      const checked = Array.from(document.querySelectorAll('#voteList input[type="checkbox"]:checked'));
+      if (checked.length === 0) {
+        voteError.textContent = "Vui lòng tích chọn ít nhất 1 nhân sự trước khi nhấn DONE.";
+        voteError.style.display = "block";
+        return;
+      }
+
+      checked.forEach(cb => {
+        const person = cb.value;
+        data.counts[person] = (data.counts[person] || 0) + 1;
+      });
+      data.votedEmails.push(currentUser.email);
+      saveData(data);
+
+      voteError.style.display = "none";
+      showView("thankYouView");
+    });
+
+    document.getElementById("backToLoginBtn").addEventListener("click", () => {
+      showView("loginView");
+    });
+
+    document.getElementById("returnHomeBtn").addEventListener("click", () => {
+      document.getElementById("loginForm").reset();
+      showView("loginView");
+    });
+
+    // Admin Modal
+    const adminModal = document.getElementById("adminModal");
+    const adminPasswordInput = document.getElementById("adminPassword");
+    const adminError = document.getElementById("adminError");
+
+    document.getElementById("openAdminBtn").addEventListener("click", () => {
+      adminPasswordInput.value = "";
+      adminError.style.display = "none";
+      adminModal.classList.remove("hidden");
+      adminPasswordInput.focus();
+    });
+
+    document.getElementById("cancelAdminBtn").addEventListener("click", () => {
+      adminModal.classList.add("hidden");
+    });
+
+    document.getElementById("confirmAdminBtn").addEventListener("click", verifyAdmin);
+    adminPasswordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") verifyAdmin();
+    });
+
+    function verifyAdmin() {
+      if (adminPasswordInput.value === ADMIN_PASSWORD) {
+        adminModal.classList.add("hidden");
+        renderAdminTable();
+        showView("adminView");
+      } else {
+        adminError.style.display = "block";
+      }
+    }
+
+    function renderAdminTable() {
+      const data = getData();
+      const tbody = document.getElementById("adminTableBody");
+      tbody.innerHTML = "";
+
+      const sorted = EMPLOYEES
+        .map(name => ({ name, votes: data.counts[name] || 0 }))
+        .sort((a, b) => b.votes - a.votes);
+
+      sorted.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${item.name}</td>
+          <td>${item.votes}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("adminStats").textContent =
+        `Tổng số người đã bình chọn: ${data.votedEmails.length}`;
+    }
+
+    document.getElementById("exitAdminBtn").addEventListener("click", () => {
+      showView("loginView");
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      if (confirm("Bạn có chắc chắn muốn xóa toàn bộ dữ liệu bình chọn không?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderAdminTable();
+      }
+    });
+  </script>
+</body>
+</html>
