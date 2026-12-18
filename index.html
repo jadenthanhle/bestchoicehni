@@ -332,11 +332,21 @@
       font-size: 12px;
       font-weight: 700;
       user-select: none;
-      transition: background 0.12s;
+      transition: background 0.12s, opacity 0.12s;
     }
 
     .vote-item:hover {
       background: #fff3b0;
+    }
+
+    .vote-item.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: #efefef;
+    }
+
+    .vote-item.disabled:hover {
+      background: #efefef;
     }
 
     .vote-item input[type="checkbox"] {
@@ -447,7 +457,7 @@
 
       <div>
         <h1 class="hero-title">Bình chọn nhân sự xuất sắc nhất Team HNI</h1>
-        <p class="hero-sub">SYSTEM READY // SELECT YOUR TOP PERFORMERS</p>
+        <p class="hero-sub">SYSTEM READY // SELECT UP TO 3 PERFORMERS</p>
       </div>
 
       <div class="eq-wrap paused" id="eqWrap"></div>
@@ -477,7 +487,7 @@
           <p style="font-size: 12px; line-height: 1.6; margin-bottom: 16px;">
             • Có thể đăng nhập nhiều lần để xem lại.<br>
             • Mỗi <strong>email</strong> chỉ được gửi phiếu <strong>1 lần duy nhất</strong>.<br>
-            • Được phép tích chọn <strong>nhiều nhân sự</strong>.
+            • Được phép tích chọn <strong>tối đa 3 nhân sự</strong>.
           </p>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:flex-end;">
@@ -491,7 +501,7 @@
     <div class="card-white hidden" id="voteView">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
         <div class="card-heading" style="margin:0;">Danh sách ứng viên</div>
-        <span class="freq-pill" id="selectedCountBadge">0 SELECTED</span>
+        <span class="freq-pill" id="selectedCountBadge">0 / 3 SELECTED</span>
       </div>
       <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;" id="welcomeText"></p>
 
@@ -579,6 +589,7 @@
       "Đặng Huy Hoàng"
     ];
 
+    const MAX_VOTES = 3;
     const ADMIN_PASSWORD = "02112020";
     const STORAGE_KEY = "hni_best_employee_votes_v1";
 
@@ -669,6 +680,34 @@
       document.getElementById(viewId).classList.remove("hidden");
     }
 
+    function syncVoteLimitState(readOnly = false) {
+      const checkboxes = Array.from(document.querySelectorAll('#voteList input[type="checkbox"]'));
+      const checkedCount = checkboxes.filter(cb => cb.checked).length;
+      const reachedLimit = checkedCount >= MAX_VOTES;
+
+      document.getElementById("selectedCountBadge").textContent = `${checkedCount} / ${MAX_VOTES} SELECTED`;
+
+      checkboxes.forEach(cb => {
+        const label = cb.closest(".vote-item");
+        if (readOnly) {
+          cb.disabled = true;
+          label.classList.add("disabled");
+          return;
+        }
+        const shouldDisable = reachedLimit && !cb.checked;
+        cb.disabled = shouldDisable;
+        label.classList.toggle("disabled", shouldDisable);
+      });
+
+      const voteError = document.getElementById("voteError");
+      if (reachedLimit && !readOnly) {
+        voteError.textContent = `Đã chọn tối đa ${MAX_VOTES} nhân sự.`;
+        voteError.style.display = "block";
+      } else if (voteError.textContent.includes("tối đa")) {
+        voteError.style.display = "none";
+      }
+    }
+
     function renderVoteList(disabled = false) {
       const listEl = document.getElementById("voteList");
       listEl.innerHTML = "";
@@ -680,12 +719,11 @@
           <input type="checkbox" value="${name}" ${disabled ? "disabled" : ""} />
         `;
         label.querySelector("input").addEventListener("change", () => {
-          const checked = document.querySelectorAll('#voteList input[type="checkbox"]:checked').length;
-          document.getElementById("selectedCountBadge").textContent = `${checked} SELECTED`;
+          syncVoteLimitState(disabled);
         });
         listEl.appendChild(label);
       });
-      document.getElementById("selectedCountBadge").textContent = "0 SELECTED";
+      syncVoteLimitState(disabled);
     }
 
     document.getElementById("loginForm").addEventListener("submit", (e) => {
@@ -742,6 +780,11 @@
       const checked = Array.from(document.querySelectorAll('#voteList input[type="checkbox"]:checked'));
       if (checked.length === 0) {
         voteError.textContent = "Vui lòng tích chọn ít nhất 1 nhân sự trước khi nhấn DONE.";
+        voteError.style.display = "block";
+        return;
+      }
+      if (checked.length > MAX_VOTES) {
+        voteError.textContent = `Chỉ được bình chọn tối đa ${MAX_VOTES} nhân sự.`;
         voteError.style.display = "block";
         return;
       }
