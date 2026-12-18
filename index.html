@@ -248,6 +248,11 @@
       transform: translateY(1px);
     }
 
+    .btn-red:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .btn-dark {
       background: var(--bg-black);
       color: var(--accent-yellow);
@@ -592,6 +597,7 @@
     const MAX_VOTES = 3;
     const ADMIN_PASSWORD = "02112020";
     const STORAGE_KEY = "hni_best_employee_votes_v1";
+    const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwVu2ccfYY7rlwCS_VOA-p-4mZTRTchRk4xZLNvjeSlcK_tCF_xhvGy5s-dGq6rgaW6/exec";
 
     let currentUser = null;
     let userPausedMusic = false;
@@ -673,6 +679,21 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
 
+    async function fetchSheetData() {
+      if (!SHEET_WEBHOOK_URL) return null;
+      try {
+        const res = await fetch(SHEET_WEBHOOK_URL, { cache: "no-store" });
+        const json = await res.json();
+        if (json && json.ok) {
+          return {
+            counts: json.counts || {},
+            votedEmails: (json.votedEmails || []).map(e => String(e).trim().toLowerCase())
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function showView(viewId) {
       ["loginView", "voteView", "thankYouView", "adminView"].forEach(id => {
         document.getElementById(id).classList.add("hidden");
@@ -726,7 +747,7 @@
       syncVoteLimitState(disabled);
     }
 
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       tryPlayMusic(false);
 
@@ -743,8 +764,17 @@
       errorEl.style.display = "none";
       currentUser = { name, email };
 
-      const data = getData();
-      const hasVoted = data.votedEmails.includes(email);
+      const localData = getData();
+      let hasVoted = localData.votedEmails.includes(email);
+
+      const sheetData = await fetchSheetData();
+      if (sheetData && sheetData.votedEmails.includes(email)) {
+        hasVoted = true;
+        if (!localData.votedEmails.includes(email)) {
+          localData.votedEmails.push(email);
+          saveData(localData);
+        }
+      }
 
       document.getElementById("welcomeText").textContent =
         `USER: ${name.toUpperCase()} (${email})`;
@@ -766,10 +796,11 @@
       showView("voteView");
     });
 
-    document.getElementById("doneBtn").addEventListener("click", () => {
+    document.getElementById("doneBtn").addEventListener("click", async () => {
       if (!currentUser) return;
       const data = getData();
       const voteError = document.getElementById("voteError");
+      const doneBtn = document.getElementById("doneBtn");
 
       if (data.votedEmails.includes(currentUser.email)) {
         voteError.textContent = "Email này đã bình chọn rồi.";
@@ -789,13 +820,34 @@
         return;
       }
 
-      checked.forEach(cb => {
-        const person = cb.value;
+      doneBtn.disabled = true;
+      doneBtn.textContent = "ĐANG GỬI...";
+
+      const selectedNames = checked.map(cb => cb.value);
+
+      if (SHEET_WEBHOOK_URL) {
+        try {
+          await fetch(SHEET_WEBHOOK_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              voterName: currentUser.name,
+              voterEmail: currentUser.email,
+              selected: selectedNames
+            })
+          });
+        } catch (e) {}
+      }
+
+      selectedNames.forEach(person => {
         data.counts[person] = (data.counts[person] || 0) + 1;
       });
       data.votedEmails.push(currentUser.email);
       saveData(data);
 
+      doneBtn.disabled = false;
+      doneBtn.textContent = "DONE ✓";
       voteError.style.display = "none";
       showView("thankYouView");
     });
@@ -821,21 +873,24 @@
     document.getElementById("confirmAdminBtn").addEventListener("click", verifyAdmin);
     adminPasswordInput.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyAdmin(); });
 
-    function verifyAdmin() {
+    async function verifyAdmin() {
       if (adminPasswordInput.value === ADMIN_PASSWORD) {
         adminModal.classList.add("hidden");
-        renderAdminTable();
         showView("adminView");
+        await renderAdminTable();
       } else {
         adminError.style.display = "block";
       }
     }
 
-    function renderAdminTable() {
-      const data = getData();
+    async function renderAdminTable() {
       const tbody = document.getElementById("adminTableBody");
-      tbody.innerHTML = "";
+      tbody.innerHTML = `<tr><td colspan="3">Đang tải dữ liệu từ Google Sheet...</td></tr>`;
 
+      const sheetData = await fetchSheetData();
+      const data = sheetData || getData();
+
+      tbody.innerHTML = "";
       const sorted = EMPLOYEES
         .map(name => ({ name, votes: data.counts[name] || 0 }))
         .sort((a, b) => b.votes - a.votes);
@@ -854,10 +909,10 @@
     }
 
     document.getElementById("exitAdminBtn").addEventListener("click", () => showView("loginView"));
-    document.getElementById("resetDataBtn").addEventListener("click", () => {
-      if (confirm("Xóa toàn bộ dữ liệu bình chọn?")) {
+    document.getElementById("resetDataBtn").addEventListener("click", async () => {
+      if (confirm("Xóa dữ liệu bình chọn lưu tạm trên trình duyệt này?")) {
         localStorage.removeItem(STORAGE_KEY);
-        renderAdminTable();
+        await renderAdminTable();
       }
     });
 
