@@ -125,7 +125,7 @@
     .h3 { top: 44px; right: 10%; transform: scale(0.85); }
     .h4 { top: 92px; right: 6%; transform: scale(1.3); }
 
-    /* Vùng Equalizer kiêm nút bật/tắt nhạc ẩn */
+    /* Vùng Equalizer kiêm nút bật/tắt nhạc */
     .eq-wrap {
       width: 100%;
       height: 54px;
@@ -158,16 +158,6 @@
     @keyframes bounceEq {
       0%, 100% { height: var(--h-min, 14px); opacity: 0.7; }
       50% { height: var(--h-max, 46px); opacity: 1; }
-    }
-
-    /* Ẩn hoàn toàn trình phát YouTube */
-    #yt-player-host {
-      position: fixed;
-      width: 0;
-      height: 0;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
     }
 
     /* 2 Card dưới (Trắng + Vàng) */
@@ -441,10 +431,7 @@
 </head>
 <body>
 
-  <!-- Trình phát YouTube ẩn hoàn toàn -->
-  <div id="yt-player-host">
-    <div id="yt-player"></div>
-  </div>
+  <audio id="bgMusic" src="./music.mp3" autoplay preload="auto" loop playsinline></audio>
 
   <button class="admin-btn" id="openAdminBtn">ADMIN</button>
 
@@ -463,7 +450,7 @@
         <p class="hero-sub">SYSTEM READY // SELECT YOUR TOP PERFORMERS</p>
       </div>
 
-      <div class="eq-wrap" id="eqWrap" title="Bấm để bật / tắt nhạc"></div>
+      <div class="eq-wrap paused" id="eqWrap"></div>
     </div>
 
     <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
@@ -572,8 +559,6 @@
     </div>
   </div>
 
-  <!-- Tải YouTube IFrame API để phát nhạc ẩn -->
-  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     const EMPLOYEES = [
       "Lê Huyền Trang",
@@ -596,13 +581,11 @@
 
     const ADMIN_PASSWORD = "02112020";
     const STORAGE_KEY = "hni_best_employee_votes_v1";
-    const YT_VIDEO_ID = "hGu7BVQy5G0";
 
     let currentUser = null;
-    let ytPlayer = null;
-    let ytReady = false;
-    let isPlaying = false;
+    let userPausedMusic = false;
 
+    const bgMusic = document.getElementById("bgMusic");
     const eqWrap = document.getElementById("eqWrap");
 
     function buildEqualizer() {
@@ -622,67 +605,46 @@
       }
     }
 
-    // Khởi tạo YouTube Player ẩn
-    window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new YT.Player("yt-player", {
-        height: "0",
-        width: "0",
-        videoId: YT_VIDEO_ID,
-        playerVars: {
-          autoplay: 1,
-          loop: 1,
-          playlist: YT_VIDEO_ID,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          modestbranding: 1,
-          playsinline: 1
-        },
-        events: {
-          onReady: (event) => {
-            ytReady = true;
-            event.target.setVolume(80);
-            tryPlayMusic();
-          },
-          onStateChange: (event) => {
-            if (event.data === YT.PlayerState.PLAYING) {
-              isPlaying = true;
-              eqWrap.classList.remove("paused");
-            } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
-              isPlaying = false;
-              eqWrap.classList.add("paused");
-            }
-          }
-        }
-      });
-    };
-
-    function tryPlayMusic() {
-      if (ytReady && ytPlayer && typeof ytPlayer.playVideo === "function") {
-        ytPlayer.unMute();
-        ytPlayer.playVideo();
+    function syncEqState() {
+      if (!bgMusic.paused) {
+        eqWrap.classList.remove("paused");
+      } else {
+        eqWrap.classList.add("paused");
       }
     }
 
-    // Tự động kích hoạt phát nhạc ở tương tác đầu tiên (vượt chặn autoplay của trình duyệt)
-    function unlockAudioOnFirstInteraction() {
-      tryPlayMusic();
-      document.removeEventListener("click", unlockAudioOnFirstInteraction);
-      document.removeEventListener("keydown", unlockAudioOnFirstInteraction);
-      document.removeEventListener("touchstart", unlockAudioOnFirstInteraction);
+    async function tryPlayMusic(force = false) {
+      if (userPausedMusic && !force) return;
+      try {
+        bgMusic.volume = 0.8;
+        await bgMusic.play();
+        syncEqState();
+      } catch (e) {
+        syncEqState();
+      }
     }
-    document.addEventListener("click", unlockAudioOnFirstInteraction);
-    document.addEventListener("keydown", unlockAudioOnFirstInteraction);
-    document.addEventListener("touchstart", unlockAudioOnFirstInteraction);
 
-    // Bấm vào vùng sóng nhạc để bật/tắt nhanh
+    function unlockAudioOnFirstInteraction() {
+      tryPlayMusic(false);
+      document.removeEventListener("pointerdown", unlockAudioOnFirstInteraction);
+      document.removeEventListener("keydown", unlockAudioOnFirstInteraction);
+    }
+
+    document.addEventListener("pointerdown", unlockAudioOnFirstInteraction);
+    document.addEventListener("keydown", unlockAudioOnFirstInteraction);
+
+    bgMusic.addEventListener("play", syncEqState);
+    bgMusic.addEventListener("pause", syncEqState);
+    bgMusic.addEventListener("ended", syncEqState);
+
     eqWrap.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (!ytReady || !ytPlayer) return;
-      if (isPlaying) {
-        ytPlayer.pauseVideo();
+      if (bgMusic.paused) {
+        userPausedMusic = false;
+        tryPlayMusic(true);
       } else {
-        tryPlayMusic();
+        userPausedMusic = true;
+        bgMusic.pause();
       }
     });
 
@@ -728,7 +690,7 @@
 
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      tryPlayMusic(); // Đảm bảo phát nhạc khi bấm "Bắt đầu"
+      tryPlayMusic(false);
 
       const name = document.getElementById("userName").value.trim();
       const email = document.getElementById("userEmail").value.trim().toLowerCase();
@@ -857,6 +819,7 @@
     });
 
     buildEqualizer();
+    tryPlayMusic(false);
   </script>
 </body>
 </html>
